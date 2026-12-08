@@ -14,7 +14,7 @@ on:
 jobs:
   xcode:
     name: Xcode
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -68,7 +68,7 @@ jobs:
             CODE_SIGN_IDENTITY="$CODE_SIGNING_IDENTITY" \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
-            APPLE_TEAM_ID="$APPLE_TEAM_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime"
 
       - name: Notarize
@@ -97,9 +97,9 @@ jobs:
           xcrun stapler validate "$APP_PATH"
           spctl --assess --verbose=4 --type execute "$APP_PATH"
 
-      # - name: Compress
-      #   run: |
-      #     cd build/Alertmanager.xcarchive/Products/Applications/; zip -r ${GITHUB_WORKSPACE}/Alertmanager.zip Alertmanager.app
+          # Re-create the ZIP so it includes the stapled notarization ticket
+          rm -f "$NOTARIZE_ZIP"
+          ditto -c -k --keepParent "$APP_PATH" "$NOTARIZE_ZIP"
 
       - name: Upload Artifact
         if: ${{ github.event_name == 'pull_request' }}
