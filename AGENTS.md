@@ -200,10 +200,10 @@ AlertmanagerUITests/        XCTest — driven via accessibilityIdentifiers.
 - **Don't `union` the seen-set** in `NotificationService.checkForNewAlerts`.
   Replacing (not unioning) lets resolved-then-refiring alerts re-notify, which
   is the intended UX. The current code replaces on purpose.
-- **Don't add build/test CI workflows** without confirming intent — the
-  previous `.github/workflows/build.yaml` was removed deliberately in the
-  reimplementation branch. The existing `continuous-delivery.yaml` and
-  `release.yaml` workflows cover packaging and releases only.
+- **Workflows**: `.github/workflows/continuous-integration.yaml` runs tests,
+  signing, and notarization on `main` and pull requests;
+  `.github/workflows/continuous-delivery.yaml` creates GitHub releases and
+  uploads notarized archives on `v*` tags.
 
 ## When in doubt
 

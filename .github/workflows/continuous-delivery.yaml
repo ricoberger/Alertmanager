@@ -3,18 +3,32 @@ name: Continuous Delivery
 
 on:
   push:
-    branches:
-      - main
     tags:
       - v*
-  pull_request:
-    branches:
-      - main
 
 jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          make_latest: true
+
   xcode:
     name: Xcode
     runs-on: xcode-27
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      id-token: write
+      contents: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -101,19 +115,17 @@ jobs:
           rm -f "$NOTARIZE_ZIP"
           ditto -c -k --keepParent "$APP_PATH" "$NOTARIZE_ZIP"
 
-      - name: Upload Artifact
-        if: ${{ github.event_name == 'pull_request' }}
-        uses: actions/upload-artifact@v7
+      - name: Generate Artifact Attestation
+        uses: actions/attest@v4
         with:
-          name: Alertmanager.zip
-          path: Alertmanager.zip
+          subject-path: |
+            Alertmanager.zip
 
       - name: Upload Artifact
-        if: startsWith(github.event.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload ${{ github.ref_name }} Alertmanager.zip
+          gh release upload ${{ github.ref_name }} Alertmanager.zip --clobber
 
       - name: Clean Up Keychain and Provisioning Profile
         if: ${{ always() }}
